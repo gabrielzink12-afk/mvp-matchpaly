@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Suspensão em movimento — modelo de ¼ de veículo</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: rgba(13, 28, 47, 0.88);
+      --panel-2: rgba(18, 38, 61, 0.78);
+      --line: rgba(173, 203, 226, 0.14);
+      --muted: #93a9bd;
+      --text: #eef7ff;
+      --cyan: #59e1f7;
+      --cyan-2: #1db8d4;
+      --orange: #ffae57;
+      --green: #57e6a6;
+      --red: #ff6b78;
+      --purple: #a78bfa;
+      --shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 8% 4%, rgba(29, 184, 212, 0.13), transparent 26rem),
+        radial-gradient(circle at 96% 2%, rgba(167, 139, 250, 0.12), transparent 27rem),
+        linear-gradient(145deg, #06101c 0%, #091727 52%, #07111f 100%);
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: linear-gradient(to bottom, black, transparent 75%);
+    }
+
+    .shell {
+      width: min(1480px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0 46px;
+      position: relative;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 10px;
+      color: var(--cyan);
+      font-size: 0.73rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 28px;
+      height: 2px;
+      border-radius: 4px;
+      background: var(--cyan);
+      box-shadow: 0 0 16px var(--cyan);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 4.2rem);
+      font-weight: 760;
+      letter-spacing: -0.055em;
+      line-height: 0.98;
+    }
+
+    h1 span { color: var(--cyan); }
+
+    .subtitle {
+      max-width: 660px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: clamp(0.94rem, 1.4vw, 1.06rem);
+    }
+
+    .status-pill {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border: 1px solid rgba(87, 230, 166, 0.24);
+      border-radius: 999px;
+      color: #a6f4cf;
+      background: rgba(87, 230, 166, 0.08);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 14px var(--green);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      50% { opacity: 0.45; transform: scale(0.76); }
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: minmax(285px, 340px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: linear-gradient(145deg, var(--panel), rgba(10, 23, 40, 0.82));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+
+    .controls {
+      position: sticky;
+      top: 16px;
+      padding: 22px;
+    }
+
+    .section-kicker {
+      margin: 0 0 4px;
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .control-list {
+      display: grid;
+      gap: 19px;
+      margin-top: 24px;
+    }
+
+    .control label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .control-name {
+      color: #dce9f5;
+      font-size: 0.86rem;
+      font-weight: 680;
+    }
+
+    .control output {
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.85rem;
+      font-weight: 760;
+      white-space: nowrap;
+    }
+
+    .control small {
+      display: block;
+      margin-top: 6px;
+      color: #7890a6;
+      line-height: 1.35;
+      font-size: 0.72rem;
+    }
+
+    input[type="range"] {
+      --fill: 50%;
+      width: 100%;
+      height: 5px;
+      margin: 4px 0;
+      border-radius: 8px;
+      outline: none;
+      appearance: none;
+      background: linear-gradient(to right, var(--cyan) 0 var(--fill), #233b50 var(--fill) 100%);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      width: 17px;
+      height: 17px;
+      border: 3px solid #dffaff;
+      border-radius: 50%;
+      appearance: none;
+      background: var(--cyan-2);
+      box-shadow: 0 0 0 4px rgba(89, 225, 247, 0.12), 0 0 15px rgba(89, 225, 247, 0.35);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: 3px solid #dffaff;
+      border-radius: 50%;
+      background: var(--cyan-2);
+      box-shadow: 0 0 0 4px rgba(89, 225, 247, 0.12);
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 23px;
+    }
+
+    button {
+      min-height: 43px;
+      padding: 10px 12px;
+      border: 1px solid rgba(181, 213, 235, 0.16);
+      border-radius: 12px;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 760;
+      background: #152c43;
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(89, 225, 247, 0.44);
+      background: #193650;
+    }
+
+    button:active { transform: translateY(0); }
+
+    button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+
+    .primary {
+      color: #04151d;
+      border-color: transparent;
+      background: linear-gradient(135deg, #79edff, #32c9df);
+    }
+
+    .primary:hover { background: linear-gradient(135deg, #9af2ff, #4ed7ea); }
+
+    .resonance {
+      grid-column: 1 / -1;
+      color: #ffd5a5;
+      border-color: rgba(255, 174, 87, 0.24);
+      background: rgba(255, 174, 87, 0.09);
+    }
+
+    .main {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .visual-panel { position: relative; }
+
+    .visual-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 19px 22px 10px;
+    }
+
+    .live-readout {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .live-readout strong {
+      display: block;
+      margin-top: 2px;
+      color: var(--text);
+      font-size: 0.9rem;
+      text-align: right;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    #sceneCanvas {
+      display: block;
+      width: 100%;
+      height: 350px;
+    }
+
+    .scale-note {
+      position: absolute;
+      right: 17px;
+      bottom: 14px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: #7890a6;
+      background: rgba(5, 15, 27, 0.7);
+      font-size: 0.67rem;
+      backdrop-filter: blur(8px);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border-top: 1px solid var(--line);
+      background: rgba(4, 15, 27, 0.34);
+    }
+
+    .metric {
+      min-width: 0;
+      padding: 15px 17px;
+      border-right: 1px solid var(--line);
+    }
+
+    .metric:last-child { border-right: 0; }
+
+    .metric-label {
+      display: block;
+      overflow: hidden;
+      margin-bottom: 5px;
+      color: #7890a6;
+      font-size: 0.65rem;
+      font-weight: 760;
+      letter-spacing: 0.08em;
+      text-overflow: ellipsis;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .metric-value {
+      display: block;
+      overflow: hidden;
+      color: #f5fbff;
+      font-size: clamp(0.88rem, 1.4vw, 1.08rem);
+      font-weight: 740;
+      font-variant-numeric: tabular-nums;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #classification[data-state="under"] { color: var(--cyan); }
+    #classification[data-state="critical"] { color: var(--green); }
+    #classification[data-state="over"] { color: var(--orange); }
+
+    .lower-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(260px, 0.85fr);
+      gap: 18px;
+    }
+
+    .chart-panel { padding: 19px 20px 15px; }
+
+    .chart-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 9px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      color: var(--muted);
+      font-size: 0.7rem;
+      white-space: nowrap;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend i {
+      display: inline-block;
+      width: 17px;
+      height: 2px;
+      border-radius: 3px;
+    }
+
+    #timeCanvas, #resonanceCanvas {
+      display: block;
+      width: 100%;
+      height: 215px;
+    }
+
+    .resonance-panel { padding: 19px 20px 15px; }
+
+    .resonance-caption {
+      margin: 3px 0 8px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      line-height: 1.4;
+    }
+
+    .notice {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 174, 87, 0.16);
+      border-radius: 12px;
+      color: #d5b58f;
+      background: rgba(255, 174, 87, 0.055);
+      font-size: 0.7rem;
+      line-height: 1.42;
+    }
+
+    .notice b { color: var(--orange); }
+
+    details {
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(11, 26, 44, 0.74);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    summary {
+      padding: 18px 21px;
+      color: #dceaf5;
+      font-size: 0.9rem;
+      font-weight: 740;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    summary::marker { color: var(--cyan); }
+
+    .explanation {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+      padding: 0 21px 22px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.65;
+    }
+
+    .explanation p { margin: 0 0 9px; }
+    .explanation strong { color: #dceaf5; }
+
+    code {
+      padding: 2px 5px;
+      border: 1px solid rgba(89, 225, 247, 0.1);
+      border-radius: 5px;
+      color: #a7eff9;
+      background: rgba(89, 225, 247, 0.06);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 0.9em;
+    }
+
+    .formula {
+      display: block;
+      overflow-x: auto;
+      margin: 10px 0;
+      padding: 11px 12px;
+      border-left: 2px solid var(--cyan);
+      color: #dffaff;
+      background: rgba(89, 225, 247, 0.055);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    footer {
+      margin-top: 17px;
+      color: #5f778e;
+      font-size: 0.7rem;
+      text-align: center;
+    }
+
+    @media (max-width: 1050px) {
+      .dashboard { grid-template-columns: 290px minmax(0, 1fr); }
+      .metrics { grid-template-columns: repeat(3, 1fr); }
+      .metric:nth-child(3) { border-right: 0; }
+      .metric:nth-child(n+4) { border-top: 1px solid var(--line); }
+      .lower-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 20px, 680px); padding-top: 21px; }
+      header { display: block; }
+      .status-pill { display: inline-flex; margin-top: 16px; }
+      .dashboard { grid-template-columns: 1fr; }
+      .controls { position: static; }
+      .control-list { grid-template-columns: 1fr 1fr; }
+      #sceneCanvas { height: 320px; }
+      .explanation { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 520px) {
+      h1 { font-size: 2.3rem; }
+      .control-list { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .metric:nth-child(2n) { border-right: 0; }
+      .metric:nth-child(n+3) { border-top: 1px solid var(--line); }
+      .metric:nth-child(3) { border-right: 1px solid var(--line); }
+      .metric:last-child { grid-column: 1 / -1; border-right: 0; }
+      .visual-head, .chart-head { align-items: flex-start; }
+      .live-readout { gap: 8px; }
+      .live-readout > div:first-child { display: none; }
+      #sceneCanvas { height: 300px; }
+      .chart-head { display: block; }
+      .legend { margin-top: 9px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; }
+      .status-dot { animation: none; }
+      button { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">Laboratório de dinâmica veicular</div>
+        <h1>Suspensão em <span>movimento</span></h1>
+        <p class="subtitle">
+          Explore como massa, mola e amortecedor filtram ondulações periódicas da estrada
+          em um modelo de ¼ de veículo.
+        </p>
+      </div>
+      <div class="status-pill"><span class="status-dot"></span><span id="runStatus">Simulação ativa</span></div>
+    </header>
+
+    <div class="dashboard">
+      <aside class="panel controls" aria-label="Controles da simulação">
+        <p class="section-kicker">Parâmetros físicos</p>
+        <h2>Ajuste o sistema</h2>
+
+        <div class="control-list">
+          <div class="control">
+            <label for="mass">
+              <span class="control-name">Massa suspensa (m)</span>
+              <output id="massOut" for="mass">350 kg</output>
+            </label>
+            <input id="mass" type="range" min="200" max="600" step="5" value="350">
+            <small>Parcela da carroceria apoiada por uma roda.</small>
+          </div>
+
+          <div class="control">
+            <label for="stiffness">
+              <span class="control-name">Rigidez da mola (k)</span>
+              <output id="stiffnessOut" for="stiffness">22.000 N/m</output>
+            </label>
+            <input id="stiffness" type="range" min="10000" max="40000" step="500" value="22000">
+            <small>Quanto a mola resiste à deformação.</small>
+          </div>
+
+          <div class="control">
+            <label for="damping">
+              <span class="control-name">Amortecimento (c)</span>
+              <output id="dampingOut" for="damping">1.600 N·s/m</output>
+            </label>
+            <input id="damping" type="range" min="0" max="4000" step="25" value="1600">
+            <small>Dissipa energia e controla as oscilações.</small>
+          </div>
+
+          <div class="control">
+            <label for="omega">
+              <span class="control-name">Frequência do solo (ω)</span>
+              <output id="omegaOut" for="omega">5,0 rad/s</output>
+            </label>
+            <input id="omega" type="range" min="0.5" max="16" step="0.1" value="5">
+            <small>Equivale a 0,80 Hz; cresce com a velocidade.</small>
+          </div>
+
+          <div class="control">
+            <label for="amplitude">
+              <span class="control-name">Amplitude do solo (A)</span>
+              <output id="amplitudeOut" for="amplitude">2,5 cm</output>
+            </label>
+            <input id="amplitude" type="range" min="0.5" max="8" step="0.1" value="2.5">
+            <small>Altura máxima das ondulações da estrada.</small>
+          </div>
+        </div>
+
+        <div class="buttons">
+          <button class="primary" id="pauseBtn" type="button">Pausar</button>
+          <button id="resetBtn" type="button">Reiniciar</button>
+          <button class="resonance" id="resonanceBtn" type="button">Mostrar ressonância</button>
+        </div>
+      </aside>
+
+      <section class="main">
+        <section class="panel visual-panel" aria-labelledby="sceneTitle">
+          <div class="visual-head">
+            <div>
+              <p class="section-kicker">Resposta instantânea</p>
+              <h2 id="sceneTitle">¼ de veículo</h2>
+            </div>
+            <div class="live-readout" aria-live="polite">
+              <div>Estrada <strong id="roadNow">0,00 cm</strong></div>
+              <div>Carroceria <strong id="bodyNow">0,00 cm</strong></div>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="sceneCanvas" aria-label="Animação do modelo massa-mola-amortecedor"></canvas>
+            <div class="scale-note">Deslocamentos ampliados para visualização</div>
+          </div>
+
+          <div class="metrics" aria-label="Indicadores físicos">
+            <div class="metric">
+              <span class="metric-label">Freq. natural (ωn)</span>
+              <strong class="metric-value" id="naturalFreq">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Amortecimento (ζ)</span>
+              <strong class="metric-value" id="zeta">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Regime</span>
+              <strong class="metric-value" id="classification">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Razão (r)</span>
+              <strong class="metric-value" id="ratio">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Transmissibilidade (TR)</span>
+              <strong class="metric-value" id="transmissibility">—</strong>
+            </div>
+          </div>
+        </section>
+
+        <div class="lower-grid">
+          <section class="panel chart-panel" aria-labelledby="historyTitle">
+            <div class="chart-head">
+              <div>
+                <p class="section-kicker">Últimos 8 segundos</p>
+                <h2 id="historyTitle">Histórico temporal</h2>
+              </div>
+              <div class="legend" aria-label="Legenda do gráfico">
+                <span><i style="background:#59e1f7"></i>Carroceria x(t)</span>
+                <span><i style="background:#ffae57"></i>Estrada y(t)</span>
+              </div>
+            </div>
+            <canvas id="timeCanvas" aria-label="Gráfico de posição da carroceria e da estrada em função do tempo"></canvas>
+          </section>
+
+          <section class="panel resonance-panel" aria-labelledby="resonanceTitle">
+            <p class="section-kicker">Regime permanente</p>
+            <h2 id="resonanceTitle">Curva de ressonância</h2>
+            <p class="resonance-caption">O marcador mostra o ponto atual (r, TR). A escala vertical se adapta ao pico.</p>
+            <canvas id="resonanceCanvas" aria-label="Curva de transmissibilidade em função da razão de frequências"></canvas>
+            <div class="notice">
+              <span aria-hidden="true">△</span>
+              <span><b>Atenção:</b> perto de r = 1, pouco amortecimento pode amplificar muito o movimento.</span>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <details>
+      <summary>Sobre o modelo físico e suas limitações</summary>
+      <div class="explanation">
+        <div>
+          <p>
+            Este é um <strong>modelo de ¼ de veículo</strong>: a massa suspensa <code>m</code>
+            representa uma fração da carroceria, apoiada por uma mola <code>k</code> e um
+            amortecedor viscoso <code>c</code>. A base acompanha uma estrada senoidal
+            <code>y(t) = A·sen(ωt)</code>.
+          </p>
+          <span class="formula">m·x″ + c·x′ + k·x = c·y′ + k·y</span>
+          <p>
+            A equação é integrada numericamente por Runge–Kutta de 4ª ordem com passo fixo
+            de 0,005 s. A frequência natural é <code>ωn = √(k/m)</code>, a razão de
+            amortecimento é <code>ζ = c/(2√km)</code> e <code>r = ω/ωn</code>.
+          </p>
+        </div>
+        <div>
+          <p>
+            A transmissibilidade <code>TR</code> é a razão entre as amplitudes da
+            carroceria e da estrada na resposta harmônica permanente:
+          </p>
+          <span class="formula">TR = √[(1 + (2ζr)²) / ((1 − r²)² + (2ζr)²)]</span>
+          <p>
+            O modelo ignora massa não suspensa, deformação do pneu, dinâmica lateral e
+            longitudinal, atrito seco e não linearidades do amortecedor. A estrada real
+            também é muito mais complexa que uma senoide pura.
+          </p>
+          <p>
+            <strong>Limitação importante:</strong> a roda é obrigada a seguir o solo e
+            nunca perde contato, mesmo com ondulações grandes ou frequências altas. Nesses
+            casos, o resultado deixa de representar fielmente um veículo real.
+          </p>
+        </div>
+      </div>
+    </details>
+
+    <footer>Simulação educacional — deslocamentos relativos ao equilíbrio estático.</footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // Valores padrão e elementos da interface.
+      const defaults = { m: 350, k: 22000, c: 1600, omega: 5, amplitudeCm: 2.5 };
+      const $ = (id) => document.getElementById(id);
+      const inputs = {
+        m: $("mass"),
+        k: $("stiffness"),
+        c: $("damping"),
+        omega: $("omega"),
+        amplitudeCm: $("amplitude")
+      };
+      const outputs = {
+        m: $("massOut"),
+        k: $("stiffnessOut"),
+        c: $("dampingOut"),
+        omega: $("omegaOut"),
+        amplitudeCm: $("amplitudeOut")
+      };
+
+      const sceneCanvas = $("sceneCanvas");
+      const timeCanvas = $("timeCanvas");
+      const resonanceCanvas = $("resonanceCanvas");
+      const sceneCtx = sceneCanvas.getContext("2d");
+      const timeCtx = timeCanvas.getContext("2d");
+      const resonanceCtx = resonanceCanvas.getContext("2d");
+
+      // Estado físico: x é o deslocamento da massa e v = x'.
+      let params = { ...defaults, A: defaults.amplitudeCm / 100 };
+      let state = { x: 0, v: 0, t: 0 };
+      let history = [];
+      let paused = false;
+      let lastFrame = performance.now();
+      let accumulator = 0;
+      let nextHistorySample = 0;
+
+      const FIXED_DT = 0.005;       // Passo pequeno e constante para estabilidade do RK4.
+      const HISTORY_SECONDS = 8;
+      const HISTORY_INTERVAL = 0.02;
+
+      const number = (value, digits = 1) =>
+        value.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+      function readParameters() {
+        params.m = Number(inputs.m.value);
+        params.k = Number(inputs.k.value);
+        params.c = Number(inputs.c.value);
+        params.omega = Number(inputs.omega.value);
+        params.amplitudeCm = Number(inputs.amplitudeCm.value);
+        params.A = params.amplitudeCm / 100;
+      }
+
+      function derivedValues(omega = params.omega) {
+        const wn = Math.sqrt(params.k / params.m);
+        const zeta = params.c / (2 * Math.sqrt(params.k * params.m));
+        const r = omega / wn;
+
+        /*
+         * Origem da transmissibilidade:
+         * admite-se a resposta permanente harmônica x = Re{X·e^(iωt)} para a
+         * excitação de base y = Re{Y·e^(iωt)}. Substituir ambas na equação
+         * m·x'' + c·x' + k·x = c·y' + k·y fornece
+         *
+         *        X/Y = (k + i·cω) / (k - mω² + i·cω).
+         *
+         * O módulo dessa razão complexa, normalizado por ωn² = k/m,
+         * r = ω/ωn e ζ = c/(2√km), produz a fórmula de TR abaixo.
+         * Portanto, r mede a proximidade da ressonância e ζ mede quanta
+         * energia é dissipada a cada ciclo — são os dois grupos sem dimensão
+         * que governam a amplificação da resposta linear.
+         */
+        const dampingTerm = 2 * zeta * r;
+        const denominator = (1 - r * r) ** 2 + dampingTerm ** 2;
+        const tr = denominator < 1e-12
+          ? Infinity
+          : Math.sqrt((1 + dampingTerm ** 2) / denominator);
+
+        return { wn, zeta, r, tr };
+      }
+
+      function classify(zeta) {
+        if (Math.abs(zeta - 1) <= 0.025) return { text: "Criticamente amortecido", state: "critical" };
+        if (zeta < 1) return { text: "Subamortecido", state: "under" };
+        return { text: "Sobreamortecido", state: "over" };
+      }
+
+      function updateRangeFill(input) {
+        const percent = ((Number(input.value) - Number(input.min)) /
+          (Number(input.max) - Number(input.min))) * 100;
+        input.style.setProperty("--fill", `${percent}%`);
+      }
+
+      function updateInterface() {
+        readParameters();
+        Object.values(inputs).forEach(updateRangeFill);
+
+        outputs.m.textContent = `${number(params.m, 0)} kg`;
+        outputs.k.textContent = `${number(params.k, 0)} N/m`;
+        outputs.c.textContent = `${number(params.c, 0)} N·s/m`;
+        outputs.omega.textContent = `${number(params.omega, 1)} rad/s`;
+        outputs.amplitudeCm.textContent = `${number(params.amplitudeCm, 1)} cm`;
+        inputs.omega.parentElement.querySelector("small").textContent =
+          `Equivale a ${number(params.omega / (2 * Math.PI), 2)} Hz; cresce com a velocidade.`;
+
+        const d = derivedValues();
+        const regime = classify(d.zeta);
+        $("naturalFreq").textContent = `${number(d.wn, 2)} rad/s`;
+        $("zeta").textContent = number(d.zeta, 3);
+        $("classification").textContent = regime.text;
+        $("classification").dataset.state = regime.state;
+        $("ratio").textContent = number(d.r, 3);
+        $("transmissibility").textContent = Number.isFinite(d.tr) ? `${number(d.tr, 2)}×` : "∞";
+      }
+
+      // Entrada senoidal da estrada e sua derivada, necessárias no lado direito da EDO.
+      function roadAt(t) {
+        return params.A * Math.sin(params.omega * t);
+      }
+
+      function roadVelocityAt(t) {
+        return params.A * params.omega * Math.cos(params.omega * t);
+      }
+
+      // Sistema de primeira ordem equivalente: x' = v e v' = aceleração abaixo.
+      function derivatives(x, v, t) {
+        const y = roadAt(t);
+        const yDot = roadVelocityAt(t);
+        const acceleration = (params.c * yDot + params.k * y - params.c * v - params.k * x) / params.m;
+        return { dx: v, dv: acceleration };
+      }
+
+      // Um passo de Runge–Kutta de 4ª ordem integra a equação a cada subpasso da animação.
+      function integrateRK4(dt) {
+        const { x, v, t } = state;
+        const q1 = derivatives(x, v, t);
+        const q2 = derivatives(x + q1.dx * dt / 2, v + q1.dv * dt / 2, t + dt / 2);
+        const q3 = derivatives(x + q2.dx * dt / 2, v + q2.dv * dt / 2, t + dt / 2);
+        const q4 = derivatives(x + q3.dx * dt, v + q3.dv * dt, t + dt);
+
+        state.x += dt * (q1.dx + 2 * q2.dx + 2 * q3.dx + q4.dx) / 6;
+        state.v += dt * (q1.dv + 2 * q2.dv + 2 * q3.dv + q4.dv) / 6;
+        state.t += dt;
+
+        if (state.t + 1e-9 >= nextHistorySample) {
+          history.push({ t: state.t, x: state.x, y: roadAt(state.t) });
+          nextHistorySample += HISTORY_INTERVAL;
+          const cutoff = state.t - HISTORY_SECONDS;
+          while (history.length && history[0].t < cutoff) history.shift();
+        }
+      }
+
+      function resetSimulation() {
+        state = { x: 0, v: 0, t: 0 };
+        history = [{ t: 0, x: 0, y: 0 }];
+        accumulator = 0;
+        nextHistorySample = HISTORY_INTERVAL;
+        lastFrame = performance.now();
+      }
+
+      function setDefaults() {
+        inputs.m.value = defaults.m;
+        inputs.k.value = defaults.k;
+        inputs.c.value = defaults.c;
+        inputs.omega.value = defaults.omega;
+        inputs.amplitudeCm.value = defaults.amplitudeCm;
+        updateInterface();
+        resetSimulation();
+      }
+
+      function fitCanvas(canvas, ctx) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(1, Math.round(rect.width * dpr));
+        const height = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w: rect.width, h: rect.height };
+      }
+
+      function roundedRect(ctx, x, y, w, h, radius) {
+        const r = Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2);
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      }
+
+      function drawSpring(ctx, x, top, bottom, color) {
+        const length = Math.max(20, bottom - top);
+        const cap = Math.min(13, length * 0.14);
+        const turns = 7;
+        const usable = Math.max(8, length - cap * 2);
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, top + cap);
+        for (let i = 0; i <= turns * 2; i++) {
+          const yy = top + cap + (i / (turns * 2)) * usable;
+          const xx = x + (i === 0 || i === turns * 2 ? 0 : (i % 2 ? -10 : 10));
+          ctx.lineTo(xx, yy);
+        }
+        ctx.lineTo(x, bottom);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      }
+
+      function drawDamper(ctx, x, top, bottom) {
+        const length = Math.max(22, bottom - top);
+        const bodyTop = top + length * 0.34;
+        const bodyBottom = top + length * 0.74;
+        ctx.strokeStyle = "#9cb4c7";
+        ctx.fillStyle = "#17344c";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, bodyTop);
+        ctx.stroke();
+        ctx.fillRect(x - 8, bodyTop, 16, Math.max(7, bodyBottom - bodyTop));
+        ctx.strokeRect(x - 8, bodyTop, 16, Math.max(7, bodyBottom - bodyTop));
+        ctx.beginPath();
+        ctx.moveTo(x, bodyBottom);
+        ctx.lineTo(x, bottom);
+        ctx.stroke();
+      }
+
+      function drawScene() {
+        const { w, h } = fitCanvas(sceneCanvas, sceneCtx);
+        const ctx = sceneCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        // Amplificação visual limitada suavemente: preserva o sentido do movimento
+        // sem deixar grandes respostas de ressonância escaparem do canvas.
+        const visualDisplacement = (meters) => 78 * Math.tanh(meters / 0.09);
+        const yRoad = roadAt(state.t);
+        const bodyShift = -visualDisplacement(state.x);
+        const wheelShift = -visualDisplacement(yRoad) * 0.7;
+
+        const centerX = w * 0.51;
+        const roadBase = h - 47;
+        const wheelRadius = Math.max(25, Math.min(38, w * 0.046));
+        const wheelY = roadBase - wheelRadius + wheelShift;
+        const bodyWidth = Math.max(150, Math.min(250, w * 0.29));
+        const bodyHeight = 67;
+        const bodyY = 48 + bodyShift;
+        const connectorTop = bodyY + bodyHeight;
+        const connectorBottom = wheelY - wheelRadius * 0.7;
+
+        // Fundo técnico.
+        ctx.strokeStyle = "rgba(141, 179, 207, 0.07)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= w; x += 42) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 0; y <= h; y += 42) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        // Estrada espacial deslocando-se sob a roda. A fase é escolhida para que,
+        // no centro da roda, o perfil tenha o mesmo deslocamento y(t) da EDO.
+        const wavelength = Math.max(120, Math.min(220, w * 0.23));
+        const roadAmplitudePx = Math.max(6, params.amplitudeCm * 2.1);
+        ctx.beginPath();
+        for (let px = -10; px <= w + 10; px += 3) {
+          const phase = (px - centerX) * (2 * Math.PI / wavelength) + params.omega * state.t;
+          const yy = roadBase - roadAmplitudePx * Math.sin(phase);
+          if (px === -10) ctx.moveTo(px, yy);
+          else ctx.lineTo(px, yy);
+        }
+        ctx.strokeStyle = "#ffae57";
+        ctx.lineWidth = 4;
+        ctx.shadowColor = "rgba(255, 174, 87, 0.35)";
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.lineTo(w + 10, h);
+        ctx.lineTo(-10, h);
+        ctx.closePath();
+        const roadGradient = ctx.createLinearGradient(0, roadBase, 0, h);
+        roadGradient.addColorStop(0, "rgba(255, 174, 87, 0.12)");
+        roadGradient.addColorStop(1, "rgba(255, 174, 87, 0)");
+        ctx.fillStyle = roadGradient;
+        ctx.fill();
+
+        // Roda (base excitada), forçada a acompanhar y(t).
+        ctx.beginPath();
+        ctx.arc(centerX, wheelY, wheelRadius, 0, Math.PI * 2);
+        ctx.fillStyle = "#07121e";
+        ctx.fill();
+        ctx.lineWidth = 9;
+        ctx.strokeStyle = "#31475a";
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(centerX, wheelY, wheelRadius * 0.38, 0, Math.PI * 2);
+        ctx.fillStyle = "#1db8d4";
+        ctx.fill();
+        ctx.strokeStyle = "#baf7ff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 3) {
+          ctx.beginPath();
+          ctx.moveTo(centerX, wheelY);
+          ctx.lineTo(centerX + Math.cos(a) * wheelRadius * 0.33, wheelY + Math.sin(a) * wheelRadius * 0.33);
+          ctx.stroke();
+        }
+
+        // Mola e amortecedor ligam a roda à massa suspensa.
+        const minConnectorBottom = connectorTop + 28;
+        drawSpring(ctx, centerX - 30, connectorTop, Math.max(minConnectorBottom, connectorBottom), "#59e1f7");
+        drawDamper(ctx, centerX + 30, connectorTop, Math.max(minConnectorBottom, connectorBottom));
+
+        // Carroceria / massa suspensa.
+        ctx.shadowColor = "rgba(89, 225, 247, 0.23)";
+        ctx.shadowBlur = 25;
+        const gradient = ctx.createLinearGradient(centerX - bodyWidth / 2, bodyY, centerX + bodyWidth / 2, bodyY + bodyHeight);
+        gradient.addColorStop(0, "#2bd0e8");
+        gradient.addColorStop(1, "#146982");
+        roundedRect(ctx, centerX - bodyWidth / 2, bodyY, bodyWidth, bodyHeight, 17);
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        roundedRect(ctx, centerX - bodyWidth * 0.31, bodyY + 11, bodyWidth * 0.28, 22, 7);
+        ctx.fillStyle = "rgba(5, 20, 32, 0.58)";
+        ctx.fill();
+        ctx.fillStyle = "rgba(229, 251, 255, 0.9)";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText("MASSA SUSPENSA", centerX + bodyWidth / 2 - 14, bodyY + 25);
+        ctx.fillStyle = "rgba(229, 251, 255, 0.55)";
+        ctx.font = "10px system-ui, sans-serif";
+        ctx.fillText(`${number(params.m, 0)} kg`, centerX + bodyWidth / 2 - 14, bodyY + 42);
+
+        // Rótulos esquemáticos.
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#7890a6";
+        ctx.font = "700 10px system-ui, sans-serif";
+        if (w > 520) {
+          ctx.fillText(`MOLA  ${number(params.k / 1000, 1)} kN/m`, centerX - 112, (connectorTop + connectorBottom) / 2);
+          ctx.fillText(`AMORTECEDOR  ${number(params.c, 0)} N·s/m`, centerX + 48, (connectorTop + connectorBottom) / 2);
+        }
+
+        $("roadNow").textContent = `${number(yRoad * 100, 2)} cm`;
+        $("bodyNow").textContent = `${number(state.x * 100, 2)} cm`;
+      }
+
+      function drawTimeChart() {
+        const { w, h } = fitCanvas(timeCanvas, timeCtx);
+        const ctx = timeCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { l: 48, r: 13, t: 10, b: 27 };
+        const pw = Math.max(1, w - pad.l - pad.r);
+        const ph = Math.max(1, h - pad.t - pad.b);
+        // O instante atual permanece na borda direita (0 s); antes de completar
+        // 8 segundos, a parte ainda inexistente do histórico fica vazia à esquerda.
+        const endT = state.t;
+        const startT = endT - HISTORY_SECONDS;
+
+        // Escala automática usa os dois sinais e deixa margem de 18%.
+        // Assim a ressonância permanece clara mesmo quando x(t) >> y(t).
+        let maxAbsCm = Math.max(1, params.amplitudeCm * 1.15);
+        for (const p of history) maxAbsCm = Math.max(maxAbsCm, Math.abs(p.x * 100), Math.abs(p.y * 100));
+        const yMax = Math.ceil(maxAbsCm * 1.18 * 2) / 2;
+
+        ctx.strokeStyle = "rgba(161, 196, 220, 0.11)";
+        ctx.fillStyle = "#6f879d";
+        ctx.lineWidth = 1;
+        ctx.font = "10px system-ui, sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+
+        for (let i = 0; i <= 4; i++) {
+          const yy = pad.t + (i / 4) * ph;
+          const value = yMax - (i / 4) * yMax * 2;
+          ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(w - pad.r, yy); ctx.stroke();
+          ctx.fillText(`${number(value, yMax < 5 ? 1 : 0)}`, pad.l - 7, yy);
+        }
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let i = 0; i <= 4; i++) {
+          const xx = pad.l + (i / 4) * pw;
+          ctx.beginPath(); ctx.moveTo(xx, pad.t); ctx.lineTo(xx, pad.t + ph); ctx.stroke();
+          ctx.fillText(`${-HISTORY_SECONDS + i * 2}s`, xx, pad.t + ph + 7);
+        }
+
+        ctx.save();
+        ctx.translate(12, pad.t + ph / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = "#6f879d";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(`deslocamento (cm) · escala ±${number(yMax, yMax < 5 ? 1 : 0)}`, 0, 0);
+        ctx.restore();
+
+        const drawSignal = (key, color, width) => {
+          ctx.beginPath();
+          let started = false;
+          for (const p of history) {
+            if (p.t < startT) continue;
+            const xx = pad.l + ((p.t - startT) / HISTORY_SECONDS) * pw;
+            const yy = pad.t + ph / 2 - ((p[key] * 100) / yMax) * ph / 2;
+            if (!started) { ctx.moveTo(xx, yy); started = true; }
+            else ctx.lineTo(xx, yy);
+          }
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.stroke();
+        };
+
+        drawSignal("y", "#ffae57", 1.7);
+        drawSignal("x", "#59e1f7", 2.2);
+
+        // Linha zero um pouco mais forte.
+        ctx.beginPath();
+        ctx.moveTo(pad.l, pad.t + ph / 2);
+        ctx.lineTo(w - pad.r, pad.t + ph / 2);
+        ctx.strokeStyle = "rgba(205, 231, 246, 0.25)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      function drawResonanceChart() {
+        const { w, h } = fitCanvas(resonanceCanvas, resonanceCtx);
+        const ctx = resonanceCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { l: 35, r: 10, t: 12, b: 27 };
+        const pw = Math.max(1, w - pad.l - pad.r);
+        const ph = Math.max(1, h - pad.t - pad.b);
+        const rMax = 3;
+        const current = derivedValues();
+        const samples = [];
+        let curveMax = 1;
+
+        for (let i = 0; i <= 260; i++) {
+          const r = (i / 260) * rMax;
+          const tr = derivedValues(r * current.wn).tr;
+          const finite = Number.isFinite(tr) ? tr : 100;
+          samples.push({ r, tr: finite });
+          curveMax = Math.max(curveMax, finite);
+        }
+
+        // O teto evita que o caso matematicamente singular c=0 esconda o resto da curva.
+        const yMax = Math.min(30, Math.max(2, Math.ceil(Math.min(curveMax, 30) * 1.12)));
+
+        ctx.strokeStyle = "rgba(161, 196, 220, 0.11)";
+        ctx.fillStyle = "#6f879d";
+        ctx.lineWidth = 1;
+        ctx.font = "9px system-ui, sans-serif";
+        for (let i = 0; i <= 3; i++) {
+          const yy = pad.t + (i / 3) * ph;
+          ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(w - pad.r, yy); ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(number(yMax * (1 - i / 3), 0), pad.l - 6, yy);
+        }
+        for (let i = 0; i <= 3; i++) {
+          const xx = pad.l + (i / 3) * pw;
+          ctx.beginPath(); ctx.moveTo(xx, pad.t); ctx.lineTo(xx, pad.t + ph); ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(String(i), xx, pad.t + ph + 6);
+        }
+
+        // Linha de referência da ressonância r = 1.
+        const resonanceX = pad.l + pw / 3;
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath(); ctx.moveTo(resonanceX, pad.t); ctx.lineTo(resonanceX, pad.t + ph);
+        ctx.strokeStyle = "rgba(255, 174, 87, 0.45)";
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        samples.forEach((p, i) => {
+          const xx = pad.l + (p.r / rMax) * pw;
+          const yy = pad.t + ph - (Math.min(p.tr, yMax) / yMax) * ph;
+          if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        });
+        ctx.strokeStyle = "#a78bfa";
+        ctx.lineWidth = 2.3;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+
+        if (current.r <= rMax) {
+          const mx = pad.l + (current.r / rMax) * pw;
+          const my = pad.t + ph - (Math.min(current.tr, yMax) / yMax) * ph;
+          ctx.beginPath();
+          ctx.arc(mx, my, 5, 0, Math.PI * 2);
+          ctx.fillStyle = "#59e1f7";
+          ctx.shadowColor = "#59e1f7";
+          ctx.shadowBlur = 12;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "#e9fdff";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#6f879d";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("razão de frequências r", pad.l + pw / 2, h);
+        ctx.save();
+        ctx.translate(3, pad.t + ph / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("TR", 0, 9);
+        ctx.restore();
+      }
+
+      function renderAll() {
+        drawScene();
+        drawTimeChart();
+        drawResonanceChart();
+      }
+
+      function animationLoop(now) {
+        const elapsed = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+        lastFrame = now;
+
+        if (!paused) {
+          accumulator += elapsed;
+          while (accumulator >= FIXED_DT) {
+            integrateRK4(FIXED_DT);
+            accumulator -= FIXED_DT;
+          }
+        }
+
+        renderAll();
+        requestAnimationFrame(animationLoop);
+      }
+
+      Object.values(inputs).forEach((input) => {
+        input.addEventListener("input", () => {
+          updateInterface();
+          drawResonanceChart();
+        });
+      });
+
+      $("pauseBtn").addEventListener("click", () => {
+        paused = !paused;
+        $("pauseBtn").textContent = paused ? "Continuar" : "Pausar";
+        $("runStatus").textContent = paused ? "Simulação pausada" : "Simulação ativa";
+        document.querySelector(".status-dot").style.background = paused ? "#ffae57" : "";
+        document.querySelector(".status-dot").style.boxShadow = paused ? "0 0 14px #ffae57" : "";
+        lastFrame = performance.now();
+      });
+
+      $("resetBtn").addEventListener("click", () => {
+        setDefaults();
+        if (paused) $("pauseBtn").click();
+      });
+
+      $("resonanceBtn").addEventListener("click", () => {
+        // Preset didático: ζ baixo e ω = ωn tornam a amplificação fácil de observar.
+        inputs.c.value = 250;
+        readParameters();
+        const wn = Math.sqrt(params.k / params.m);
+        inputs.omega.value = Math.min(Number(inputs.omega.max), Math.max(Number(inputs.omega.min), wn)).toFixed(1);
+        inputs.amplitudeCm.value = 2.0;
+        updateInterface();
+        resetSimulation();
+        if (paused) $("pauseBtn").click();
+      });
+
+      window.addEventListener("resize", renderAll);
+      updateInterface();
+      resetSimulation();
+      requestAnimationFrame(animationLoop);
+    })();
+  </script>
+</body>
+</html>
